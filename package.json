@@ -1,0 +1,48 @@
+{
+  "name": "preptrix",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "A local-first, privacy-focused interview preparation tracker for software engineers.",
+  "author": "Your Name <your.email@example.com>",
+  "license": "MIT",
+  "homepage": "https://preptrix.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yourusername/preptrix.git"
+  },
+  "bugs": {
+    "url": "https://github.com/yourusername/preptrix/issues"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "date-fns": "^4.1.0",
+    "dexie": "^4.0.10",
+    "dexie-react-hooks": "^1.1.7",
+    "papaparse": "^5.4.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^7.18.7",
+    "recharts": "^2.13.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.0.0",
+    "@types/papaparse": "^5.3.15",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.7.0",
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5.6.3",
+    "vite": "^6.0.1"
+  },
+  "overrides": {
+    "@vitejs/plugin-react": "^4.7.0"
+  }
+}
