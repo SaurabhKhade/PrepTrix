@@ -6,13 +6,14 @@ export type ProgressRecord = {
   status: Status;
   completedDate: string | null;
   actualHours: number | null;
-  confidence: 1 | 2 | 3 | 4 | 5 | null;
+  confidence: number | null; // Changed to 1-10
   errorLog: string;
   notes: string;
   mockScore: Record<string, unknown> | null;
   dayNotes: string;
   dayStatusOverride: DayStatusOverride;
   updatedAt: string;
+  extraMetrics?: Record<string, number> | null; // NEW
 };
 
 export type PlanDay = {
@@ -34,3 +35,7 @@ export type PlanDay = {
 };
 
 export type MetaRecord = { key: string; value: string };
+
+export type AppSettings = {
+  enabledMetrics: string[]; // e.g., ["codestyle", "edgeCases", "optimisation"]
+};

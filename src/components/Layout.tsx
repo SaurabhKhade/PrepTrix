@@ -6,6 +6,7 @@ const nav = [
   { to: "/tracker", label: "Tracker" },
   { to: "/analytics", label: "Analytics" },
   { to: "/errors", label: "Errors" },
+  { to: "/prompts", label: "AI Interviewer" }, // ADDED
   { to: "/import-rules", label: "Import Rules" },
   { to: "/settings", label: "Settings" },
 ];

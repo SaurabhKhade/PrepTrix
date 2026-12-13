@@ -10,9 +10,9 @@ export const BASE_COLUMNS = [
 
 export const EXTENDED_COLUMNS = [
   "SubTasks", "SubTask_ID", "SubTask_Order", "SubTask_Title",
-  "SubTask_Planned_Minutes", "Actual_Hours", "Confidence_1_5",
+  "SubTask_Planned_Minutes", "Actual_Hours", "Confidence_1_5", // Keep name for backward compat, but allow 1-10
   "Error_Log", "Mock_Score", "Day_Notes", "Day_Status_Override",
-  "Updated_At", "Schema_Version",
+  "Updated_At", "Schema_Version", "Extra_Metrics"
 ] as const;
 
 export const ALL_COLUMNS = [...BASE_COLUMNS, ...EXTENDED_COLUMNS];
@@ -44,6 +44,7 @@ export type ImportedTask = {
   dayNotes: string;
   dayStatusOverride: string;
   updatedAt: string;
+  extraMetrics: Record<string, number> | null; // ADDED
 };
 
 export type ParseResult = {
@@ -117,15 +118,29 @@ export function parseCSV(text: string): ParseResult {
     if (completedDate && !/^\d{4}-\d{2}-\d{2}/.test(completedDate)) {
       throw new ImportError("BAD_DATE", `Line ${line}: invalid Completed_Date "${completedDate}"`, line);
     }
+    
+    // UPDATED: Allow 1-10 for confidence
     const confRaw = (row["Confidence_1_5"] ?? "").trim();
     let confidence: number | null = null;
     if (confRaw) {
       const n = parseInt(confRaw, 10);
-      if (!Number.isFinite(n) || n < 1 || n > 5) {
-        throw new ImportError("BAD_CONFIDENCE", `Line ${line}: Confidence_1_5 must be 1–5`, line);
+      if (!Number.isFinite(n) || n < 1 || n > 10) {
+        throw new ImportError("BAD_CONFIDENCE", `Line ${line}: Confidence_1_5 must be 1–10`, line);
       }
       confidence = n;
     }
+
+    // ADDED: Parse Extra_Metrics
+    const extraMetricsRaw = (row["Extra_Metrics"] ?? "").trim();
+    let extraMetrics = null;
+    if (extraMetricsRaw) {
+      try {
+        extraMetrics = JSON.parse(extraMetricsRaw);
+      } catch {
+        throw new ImportError("BAD_METRICS", `Line ${line}: Extra_Metrics must be valid JSON`, line);
+      }
+    }
+
     const mockRaw = (row["Mock_Score"] ?? "").trim() || null;
     if (mockRaw) {
       try { JSON.parse(mockRaw); } catch {
@@ -155,6 +170,7 @@ export function parseCSV(text: string): ParseResult {
         subtaskTitle: (row["SubTask_Title"] ?? "").trim(),
         subtaskMinutes: parseInt((row["SubTask_Planned_Minutes"] ?? "0").trim(), 10) || 0,
         status, completedDate, notes, actualHours, confidence, errorLog, mockScore: mockRaw, dayNotes, dayStatusOverride, updatedAt,
+        extraMetrics, // ADDED
       });
     } else {
       if (seenPlanDays.has(dayNum)) throw new ImportError("DUP_DAY", `Line ${line}: duplicate Day_Number ${dayNum}`, line);
@@ -190,6 +206,7 @@ export function parseCSV(text: string): ParseResult {
           subtaskId: sub.id, subtaskOrder: sub.order, subtaskTitle: sub.title, subtaskMinutes: sub.plannedMinutes,
           status: "Pending", completedDate: null, notes: "", actualHours: null, confidence: null,
           errorLog: "", mockScore: null, dayNotes: "", dayStatusOverride: "", updatedAt: new Date().toISOString(),
+          extraMetrics: null, // ADDED default
         });
         dayEntry.subtasks.push({
           subtaskId: sub.id, subtaskOrder: sub.order,
@@ -220,6 +237,7 @@ export function exportProgressCSV(tasks: ImportedTask[], baseOnly: boolean): str
         const anyProgress = ts.some((t) => t.status === "InProgress" || t.status === "Done");
         const status = allDone ? "Done" : anyProgress ? "InProgress" : "Pending";
         const dates = ts.map((t) => t.completedDate).filter(Boolean).sort();
+        
         return {
           Day_Number: String(day),
           Date: first.date,
@@ -264,6 +282,7 @@ export function exportProgressCSV(tasks: ImportedTask[], baseOnly: boolean): str
     Day_Status_Override: t.dayStatusOverride,
     Updated_At: t.updatedAt,
     Schema_Version: "2.0",
+    Extra_Metrics: t.extraMetrics ? JSON.stringify(t.extraMetrics) : "",
   }));
   return "\uFEFF" + Papa.unparse(rows, { columns: [...ALL_COLUMNS] });
 }

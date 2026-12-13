@@ -8,6 +8,7 @@ import Analytics from "./pages/Analytics";
 import Errors from "./pages/Errors";
 import Settings from "./pages/Settings";
 import ImportRules from "./pages/ImportRules";
+import InterviewPrompts from "./pages/InterviewPrompts";
 
 export default function App() {
   const [ready, setReady] = useState(false);
@@ -64,6 +65,7 @@ export default function App() {
           <Route path="tracker" element={<Tracker />} />
           <Route path="analytics" element={<Analytics />} />
           <Route path="errors" element={<Errors />} />
+          <Route path="prompts" element={<InterviewPrompts />} />
           <Route path="settings" element={<Settings />} />
           <Route path="import-rules" element={<ImportRules />} />
         </Route>

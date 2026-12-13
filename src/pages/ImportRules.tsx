@@ -129,7 +129,7 @@ export default function ImportRules() {
       <p>All imports are atomic. Any of the following rejects the whole file:</p>
       <ul className="mt-2 list-disc pl-5 space-y-1">
         <li>Missing any base column</li>
-        <li>Invalid <code>Day_Number</code>, <code>Date</code>, <code>Status</code>, <code>Confidence_1_5</code>, <code>Mock_Score</code>, <code>Day_Status_Override</code></li>
+        <li>Invalid <code>Day_Number</code>, <code>Date</code>, <code>Status</code>, <code>Confidence_1_5</code> (now 1-10), <code>Mock_Score</code>, <code>Extra_Metrics</code> (must be JSON), <code>Day_Status_Override</code></li>
         <li>Duplicate <code>SubTask_ID</code> (Mode B) or <code>Day_Number</code> (Mode A)</li>
         <li>Malformed <code>SubTasks</code> segment</li>
         <li>Empty <code>Task_Details</code> and <code>SubTasks</code> (Mode A)</li>

@@ -1,10 +1,18 @@
 import { useRef, useState } from "react";
 import { db } from "../lib/db";
 import { parseCSV, exportProgressCSV, type ImportedTask } from "../lib/csv";
-import { clearAll, resetToPlan, ensurePlanLoaded } from "../lib/plan";
+import { clearAll, resetToPlan } from "../lib/plan";
 import { downloadFile } from "../lib/utils";
+import { useSettings } from "../lib/settings";
 
 type MergeMode = "replace" | "merge" | "cancel";
+
+const AVAILABLE_METRICS = [
+  { id: "codestyle", label: "Code Style / Cleanliness" },
+  { id: "edgeCases", label: "Edge Case Handling" },
+  { id: "optimisation", label: "Optimisation / Complexity" },
+  { id: "communication", label: "Communication / Narration" },
+];
 
 export default function Settings() {
   const fileRef = useRef<HTMLInputElement>(null);
@@ -12,6 +20,16 @@ export default function Settings() {
   const [report, setReport] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  
+  const { settings, updateSettings } = useSettings();
+
+  const toggleMetric = (id: string) => {
+    const current = settings.enabledMetrics;
+    const updated = current.includes(id)
+      ? current.filter((m) => m !== id)
+      : [...current, id];
+    updateSettings({ enabledMetrics: updated });
+  };
 
   const handleFile = async (file: File) => {
     const text = await file.text();
@@ -71,9 +89,9 @@ export default function Settings() {
     const records = await db.progress.toArray();
     const planDays = (await db.meta.get("planCache"))?.value;
     const days = planDays ? JSON.parse(planDays) : [];
-    // Build ImportedTask[] from plan + progress
     const byTask = new Map(records.map((r) => [r.taskId, r]));
     const tasks: ImportedTask[] = [];
+    
     for (const d of days) {
       for (const s of d.subtasks) {
         const r = byTask.get(s.subtaskId)!;
@@ -87,6 +105,7 @@ export default function Settings() {
           actualHours: r.actualHours, confidence: r.confidence, errorLog: r.errorLog,
           mockScore: r.mockScore ? JSON.stringify(r.mockScore) : null,
           dayNotes: r.dayNotes, dayStatusOverride: r.dayStatusOverride, updatedAt: r.updatedAt,
+          extraMetrics: r.extraMetrics || null, // FIXED: Added missing property
         });
       }
     }
@@ -120,6 +139,25 @@ export default function Settings() {
         <h1 className="text-2xl font-semibold">Settings</h1>
         <p className="text-sm text-slate-400">All data lives in your browser's IndexedDB. Nothing leaves your machine.</p>
       </div>
+
+      <Section title="Extra Tracking Metrics">
+        <p className="mb-3 text-sm text-slate-400">
+          Select additional metrics you want to track per sub-task. These will appear in the Tracker cards and Analytics graphs.
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          {AVAILABLE_METRICS.map((metric) => (
+            <label key={metric.id} className="flex items-center gap-2 text-sm text-slate-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={settings.enabledMetrics.includes(metric.id)}
+                onChange={() => toggleMetric(metric.id)}
+                className="rounded border-slate-700 bg-slate-900 text-sky-500 focus:ring-sky-500 focus:ring-offset-slate-900"
+              />
+              {metric.label}
+            </label>
+          ))}
+        </div>
+      </Section>
 
       <Section title="Import progress CSV">
         <p className="mb-2 text-sm text-slate-400">
@@ -158,10 +196,10 @@ export default function Settings() {
       <Section title="Export progress">
         <div className="flex flex-wrap gap-2">
           <button onClick={() => exportProgress(false)} className="rounded bg-sky-700 px-3 py-1 text-sm hover:bg-sky-600">
-            Export extended CSV (25 cols)
+            Export extended CSV
           </button>
           <button onClick={() => exportProgress(true)} className="rounded border border-slate-700 px-3 py-1 text-sm hover:bg-slate-800">
-            Export base CSV (12 cols)
+            Export base CSV
           </button>
           <button onClick={exportBackup} className="rounded border border-slate-700 px-3 py-1 text-sm hover:bg-slate-800">
             Full JSON backup
@@ -210,5 +248,6 @@ function taskToRecord(t: ImportedTask) {
     dayNotes: t.dayNotes,
     dayStatusOverride: t.dayStatusOverride as any,
     updatedAt: t.updatedAt,
+    extraMetrics: t.extraMetrics, // Ensure this is saved to IndexedDB
   };
 }
